@@ -1,0 +1,69 @@
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: clothing-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_DATABASE:?DB_DATABASE is required}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - clothing-network
+
+  migrate:
+    build:
+      context: .
+      target: builder
+    container_name: clothing-migrate
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+    command: ["npm", "run", "migration:run"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - clothing-network
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      target: runner
+    container_name: clothing-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - clothing-network
+
+volumes:
+  postgres_data:
+  uploads_data:
+
+networks:
+  clothing-network:
+    driver: bridge
