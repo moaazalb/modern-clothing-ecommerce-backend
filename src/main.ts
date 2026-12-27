@@ -38,20 +38,21 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
 
   /**
-   * Enables cross-origin requests from the frontend.
+   * Parses the allowed frontend origins from the environment.
+   */
+  const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  /**
+   * Enables cross-origin requests from configured frontend origins.
    *
    * Credentials are required for the browser to send
    * and receive authentication cookies.
    */
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
-      'http://192.168.31.1:3000',
-      'http://192.168.31.1:3001'   
-    ],
+    origin: corsOrigins,
     credentials: true,
   });
 
@@ -81,34 +82,38 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new PostgresExceptionFilter());
 
   /**
-   * Configures Swagger documentation metadata.
+   * Enables Swagger documentation only when explicitly configured.
+   *
+   * Swagger is disabled by default in production environments.
    */
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Modern Clothing API')
-    .setDescription(
-      'REST API documentation for the Modern Clothing ecommerce application.',
-    )
-    .setVersion('1.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        description: 'Enter your JWT access token.',
-      },
-      'access-token',
-    )
-    .build();
+  if (process.env.SWAGGER_ENABLED === 'true') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Modern Clothing API')
+      .setDescription(
+        'REST API documentation for the Modern Clothing ecommerce application.',
+      )
+      .setVersion('1.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Enter your JWT access token.',
+        },
+        'access-token',
+      )
+      .build();
 
-  /**
-   * Generates the OpenAPI document from application routes.
-   */
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+    /**
+     * Generates the OpenAPI document from application routes.
+     */
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
 
-  /**
-   * Exposes Swagger UI at /api/docs.
-   */
-  SwaggerModule.setup('api/docs', app, document);
+    /**
+     * Exposes Swagger UI at /api/docs.
+     */
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   await app.listen(process.env.PORT ?? 4000, '0.0.0.0');
 }
