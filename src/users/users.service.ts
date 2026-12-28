@@ -95,10 +95,12 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(createUserDto.password, 12);
 
-    const user = this.usersRepository.create({
-      ...createUserDto,
+   const user = this.usersRepository.create({
+      firstName: createUserDto.firstName,
+      lastName: createUserDto.lastName,
       email,
       password: hashedPassword,
+      avatar: createUserDto.avatar,
     });
 
     const savedUser = await this.usersRepository.save(user);
@@ -161,7 +163,10 @@ export class UsersService {
 
     const user = await this.findUserEntity(id);
 
-    const updateData = { ...updateUserDto };
+    const updateData = Object.assign(
+      new UpdateUserDto(),
+      updateUserDto,
+    );
 
     if (updateData.email !== undefined) {
       const email = updateData.email.trim().toLowerCase();

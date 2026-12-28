@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 
-import { Order } from '../../orders/entities/order.entity';
 import { OrderStatus } from '../../orders/enums/order-status.enum';
 import { PaymentMethod } from '../../orders/enums/payment-method.enum';
 import { PaymentStatus } from '../../orders/enums/payment-status.enum';

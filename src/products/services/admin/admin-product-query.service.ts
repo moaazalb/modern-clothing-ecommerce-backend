@@ -167,15 +167,14 @@ export class AdminProductQueryService {
       this.imageService.findAll(id),
     ]);
 
-    return {
-      ...toProductResponse(product),
-      category: toCategoryResponse(product.category),
-      brand: product.brand ? toBrandResponse(product.brand) : null,
-      colors: colors.map((color) => toColorResponse(color)),
-      sizes: sizes.map((size) => toSizeResponse(size)),
-      tags: tags.map((tag) => toTagResponse(tag)),
-      variants,
-      images,
-    };
+    return Object.assign(toProductResponse(product), {
+    category: toCategoryResponse(product.category),
+    brand: product.brand ? toBrandResponse(product.brand) : null,
+    colors: colors.map((color) => toColorResponse(color)),
+    sizes: sizes.map((size) => toSizeResponse(size)),
+    tags: tags.map((tag) => toTagResponse(tag)),
+    variants,
+    images,
+    });
   }
 }

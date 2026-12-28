@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { DataSource, EntityManager } from 'typeorm';
-import * as bcrypt from 'bcrypt';
+import bcrypt from 'bcrypt';
 
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
@@ -219,7 +219,7 @@ describe('AuthService', () => {
           ipAddress: '127.0.0.1',
         },
       ),
-    ).rejects.toThrow('Account is inactive.');
+    ).rejects.toThrow('This account is inactive.');
 
     expect(dataSourceMock.transaction).not.toHaveBeenCalled();
     expect(sessionsServiceMock.createSession).not.toHaveBeenCalled();

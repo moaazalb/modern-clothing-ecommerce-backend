@@ -14,7 +14,6 @@ import {
 } from '../dto/payment-response.dto';
 import { PaymentEvent } from '../entities/payment-event.entity';
 import { Payment } from '../entities/payment.entity';
-import { PaymentAttemptStatus } from '../enums/payment-attempt-status.enum';
 import {
   AdminPaymentRow,
   toAdminDetail,
