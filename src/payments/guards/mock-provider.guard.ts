@@ -2,11 +2,17 @@ import { CanActivate, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { MOCK_PROVIDER_NAME } from '../constants/payment.constants';
+import {
+  areDemoPaymentsEnabled,
+  hasSecureMockWebhookSecret,
+} from '../config/demo-payment.config';
 
 /**
- * Lets a request through only when the mock payment provider is the
- * configured one and the app does not run in production. Otherwise the
- * route behaves as if it did not exist.
+ * Allows mock payment routes only when the mock provider is configured.
+ *
+ * In production, demo payments must be explicitly enabled and use a
+ * secure custom webhook secret. Otherwise, routes behave as if they
+ * do not exist.
  */
 @Injectable()
 export class MockProviderGuard implements CanActivate {
@@ -18,10 +24,10 @@ export class MockProviderGuard implements CanActivate {
   constructor(private readonly configService: ConfigService) {}
 
   /**
-   * Checks that the mock provider is active outside production.
+   * Checks whether mock payment routes are allowed.
    *
    * @returns True when the request may continue.
-   * @throws NotFoundException Otherwise.
+   * @throws NotFoundException When demo payments are not allowed.
    */
   canActivate(): boolean {
     const provider = this.configService
@@ -29,9 +35,15 @@ export class MockProviderGuard implements CanActivate {
       ?.trim()
       .toLowerCase();
 
-    const isProduction = this.configService.get<string>('NODE_ENV') === 'production';
+    const isProduction =
+      this.configService.get<string>('NODE_ENV') === 'production';
 
-    if (provider !== MOCK_PROVIDER_NAME || isProduction) {
+    if (
+      provider !== MOCK_PROVIDER_NAME ||
+      (isProduction &&
+        (!areDemoPaymentsEnabled(this.configService) ||
+          !hasSecureMockWebhookSecret(this.configService)))
+    ) {
       throw new NotFoundException();
     }
 

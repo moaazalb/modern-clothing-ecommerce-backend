@@ -50,7 +50,7 @@ function asStringOrNull(value: unknown): string | null {
 }
 
 /**
- * Development payment provider. It behaves like a real gateway: webhooks
+ * Demo payment provider. It behaves like a real gateway: webhooks
  * are signed with HMAC-SHA256 and checked with a timing-safe comparison
  * and a timestamp window, but no money moves.
  *
@@ -58,7 +58,7 @@ function asStringOrNull(value: unknown): string | null {
  * x-mock-timestamp and x-mock-signature. The /dev/mock-payments endpoints
  * play the role of the customer paying on the gateway page.
  *
- * It is refused in production (see payment-provider.factory.ts).
+ * It is allowed in production only when demo payments are explicitly enabled and securely configured (see payment-provider.factory.ts).
  */
 @Injectable()
 export class MockPaymentProvider extends PaymentProvider {
@@ -75,9 +75,24 @@ export class MockPaymentProvider extends PaymentProvider {
   constructor(configService: ConfigService) {
     super();
 
-    this.secret =
-      configService.get<string>('MOCK_PAYMENT_WEBHOOK_SECRET') ??
-      DEFAULT_MOCK_WEBHOOK_SECRET;
+    const configuredSecret = configService
+      .get<string>('MOCK_PAYMENT_WEBHOOK_SECRET')
+      ?.trim();
+
+    const isProduction = configService.get<string>('NODE_ENV') === 'production';
+
+    if (
+      isProduction &&
+      (!configuredSecret ||
+        configuredSecret === DEFAULT_MOCK_WEBHOOK_SECRET ||
+        Buffer.byteLength(configuredSecret, 'utf8') < 32)
+    ) {
+      throw new Error(
+        'Mock payment provider requires a secure MOCK_PAYMENT_WEBHOOK_SECRET in production.',
+      );
+    }
+
+    this.secret = configuredSecret || DEFAULT_MOCK_WEBHOOK_SECRET;
 
     const port = configService.get<string>('PORT') ?? '4000';
 
@@ -144,7 +159,10 @@ export class MockPaymentProvider extends PaymentProvider {
     const provided = Buffer.from(signature, 'hex');
     const expected = Buffer.from(this.sign(body, Number(timestamp)), 'hex');
 
-    if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+    if (
+      provided.length !== expected.length ||
+      !timingSafeEqual(provided, expected)
+    ) {
       throw new InvalidWebhookError('The webhook signature is invalid.');
     }
 
@@ -163,7 +181,11 @@ export class MockPaymentProvider extends PaymentProvider {
     const content = parsed as Record<string, unknown>;
     const eventId = content.id;
 
-    if (typeof eventId !== 'string' || eventId.length === 0 || eventId.length > 100) {
+    if (
+      typeof eventId !== 'string' ||
+      eventId.length === 0 ||
+      eventId.length > 100
+    ) {
       throw new InvalidWebhookError('The webhook has no valid event id.');
     }
 

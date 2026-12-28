@@ -97,10 +97,14 @@ export class MockPaymentsController {
 
     const timestamp = Math.floor(Date.now() / 1000);
 
-    await this.webhookService.handle(MOCK_PROVIDER_NAME, Buffer.from(body, 'utf8'), {
-      'x-mock-timestamp': String(timestamp),
-      'x-mock-signature': this.provider.sign(body, timestamp),
-    });
+    await this.webhookService.handle(
+      MOCK_PROVIDER_NAME,
+      Buffer.from(body, 'utf8'),
+      {
+        'x-mock-timestamp': String(timestamp),
+        'x-mock-signature': this.provider.sign(body, timestamp),
+      },
+    );
 
     return id;
   }
@@ -135,7 +139,7 @@ export class MockPaymentsController {
   @Post(':providerPaymentId/succeed')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Simulate a successful payment (development only)',
+    summary: 'Simulate a successful demo payment',
     description:
       'Sends a signed payment.succeeded webhook. Reusing the same eventId simulates the gateway repeating an event.',
   })
@@ -144,7 +148,11 @@ export class MockPaymentsController {
     @Query() query: MockPaymentEventQueryDto,
   ) {
     const payment = await this.findPayment(providerPaymentId);
-    const eventId = await this.deliver('payment.succeeded', payment, query.eventId);
+    const eventId = await this.deliver(
+      'payment.succeeded',
+      payment,
+      query.eventId,
+    );
 
     return { delivered: true, eventId };
   }
@@ -158,15 +166,20 @@ export class MockPaymentsController {
    */
   @Post(':providerPaymentId/fail')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Simulate a declined payment (development only)' })
+  @ApiOperation({ summary: 'Simulate a declined demo payment' })
   async fail(
     @Param('providerPaymentId') providerPaymentId: string,
     @Query() query: MockPaymentEventQueryDto,
   ) {
     const payment = await this.findPayment(providerPaymentId);
-    const eventId = await this.deliver('payment.failed', payment, query.eventId, {
-      reason: 'card_declined',
-    });
+    const eventId = await this.deliver(
+      'payment.failed',
+      payment,
+      query.eventId,
+      {
+        reason: 'card_declined',
+      },
+    );
 
     return { delivered: true, eventId };
   }
