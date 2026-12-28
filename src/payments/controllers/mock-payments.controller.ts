@@ -116,7 +116,9 @@ export class MockPaymentsController {
    * @returns The payment and how to complete it.
    */
   @Get(':providerPaymentId')
-  @ApiOperation({ summary: 'Fake payment page (development only)' })
+  @ApiOperation({
+    summary: 'Fake demo payment page (when demo payments are enabled)',
+  })
   async show(@Param('providerPaymentId') providerPaymentId: string) {
     const payment = await this.findPayment(providerPaymentId);
 
