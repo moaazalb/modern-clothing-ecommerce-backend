@@ -26,7 +26,12 @@ RUN npm ci --omit=dev --legacy-peer-deps
 
 COPY --from=builder /app/dist ./dist
 
-RUN mkdir -p /app/uploads
+RUN groupadd --system --gid 1001 nestjs \
+ && useradd --system --uid 1001 --gid nestjs nestjs \
+ && mkdir -p /app/uploads \
+ && chown -R nestjs:nestjs /app
+
+USER nestjs
 
 EXPOSE 4000
 
