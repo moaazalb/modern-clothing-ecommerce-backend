@@ -1,7 +1,7 @@
 name: CI
-
 on:
   pull_request:
+    branches: [main, dev]
   push:
     branches: [main]
 
@@ -14,19 +14,45 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
+        with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:cov
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage }
 
   gitleaks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
+        with: { fetch-depth: 0 }
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact
+
+  sonar:
+    if: github.event_name == 'push' || github.base_ref == 'main'
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        with: { name: coverage, path: coverage }
+      - uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  docker:
+    if: github.event_name == 'push' || github.base_ref == 'main'
+    needs: [quality, gitleaks, sonar]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build --target runner -t backend:ci .
+      - uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          image-ref: backend:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
