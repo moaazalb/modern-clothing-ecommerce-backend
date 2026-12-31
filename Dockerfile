@@ -31,6 +31,8 @@ RUN groupadd --system --gid 1001 nestjs \
  && mkdir -p /app/uploads \
  && chown -R nestjs:nestjs /app
 
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx 
+
 USER nestjs
 
 EXPOSE 4000
